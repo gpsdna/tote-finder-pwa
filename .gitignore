@@ -1,0 +1,13 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# Personal data must never end up in this public project
+tote-finder-backup*
+tote-finder-items*
+*.csv
+*.heic
+*.HEIC
+*.jpg
+*.jpeg
