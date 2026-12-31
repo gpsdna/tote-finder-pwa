@@ -5,7 +5,7 @@ import { go } from './router'
 import { answer, search, type Hit } from './search'
 import { useStore } from './store'
 import { areaOf, type Tote } from './types'
-import { Bin, Deco, Icon, NavBar, plural, ToteFace } from './ui'
+import { Deco, Icon, NavBar, NumberTile, plural, ToteFace } from './ui'
 
 interface Props {
   query: string
@@ -70,7 +70,6 @@ export function Home({ query, setQuery, area, setArea }: Props) {
         <Totes area={area} setArea={setArea} />
       ) : (
         <main className="empty">
-          <div className="empty-bin"><Bin tote={{ number: 1, color: 'black-yellow' }} /></div>
           <h2>Start with one tote</h2>
           <p>Give it a number, say where it lives, then list what’s inside.</p>
           <button className="btn primary" onClick={() => go('new')}>Add your first tote</button>
@@ -172,7 +171,7 @@ function HitList({ hits }: { hits: Hit[] }) {
         const photo = photos.find((p) => p.ownerId === item.id)
         return <li key={item.id}>
           <button onClick={() => go(`tote/${tote.id}`)}>
-            {photo ? <Thumb photo={photo} alt={`Photo of ${item.name}`} /> : <Bin tote={tote} />}
+            {photo ? <Thumb photo={photo} alt={`Photo of ${item.name}`} /> : <NumberTile tote={tote} />}
             <span className="hit-text">
               <strong>{item.name}{item.quantity > 1 && <em>×{item.quantity}</em>}</strong>
               <span>Tote {tote.number}{tote.name && `, ${tote.name}`}</span>

@@ -1,6 +1,5 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource/permanent-marker/latin-400.css'
 import '@fontsource-variable/outfit'
 import './styles.css'
 import { BackupPage } from './BackupPage'

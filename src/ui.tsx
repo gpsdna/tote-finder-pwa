@@ -61,55 +61,41 @@ export function Deco({ n = 0 }: { n?: number }) {
   )
 }
 
-const TAPE = 'm3 3 3-3h79l2 4-2 5 3 5-3 6 2 6-2 5 3 6-3 7 1 5H5l-3-5 3-5-3-6 3-6-2-6 3-6-4-6Z'
-function TapeArt({ number }: { number: number }) {
-  const digits = String(number || '?').length
+/** A small colored square with the tote's number, for lists. */
+export function NumberTile({ tote }: { tote: Pick<Tote, 'number' | 'color'> }) {
   return (
-    <>
-      <path d={TAPE} fill="#f7ecc9" />
-      <path d="M5 11h81M4 39h82" stroke="#cdb983" strokeOpacity=".4" strokeWidth="1.2" />
-      <text x="45" y={digits > 3 ? 33 : 37} textAnchor="middle" className="tape-no" fontSize={digits > 3 ? 26 : digits > 2 ? 32 : 40}>
-        {number || '?'}
-      </text>
-    </>
+    <span className={`number-tile tint-${binColor(tote.color).tint}`} role="img" aria-label={`Tote ${tote.number}`}>
+      {tote.number || '?'}
+    </span>
   )
 }
 
-/** A plastic bin with a masking-tape number. */
-export function Bin({ tote }: { tote: Pick<Tote, 'number' | 'color'> }) {
-  const c = binColor(tote.color)
+function ColorDot({ color }: { color: string }) {
+  const c = binColor(color)
+  return <i className="dot" role="img" aria-label={c.label} style={{ background: `linear-gradient(${c.lid} 45%, ${c.body} 45%)` }} />
+}
+
+/** A plain card with a large number. */
+export function NumberCard({ tote, className = '' }: { tote: Pick<Tote, 'number' | 'color'>; className?: string }) {
   return (
-    <svg className="bin" viewBox="0 0 160 118" role="img" aria-label={`Tote ${tote.number}, ${c.label.toLowerCase()}`}>
-      <path d="M12 24h136l-10 85a7 7 0 0 1-7 6H29a7 7 0 0 1-7-6Z" fill={c.body} />
-      <path d="M12 24h136l-1.3 11H13.3Z" fill="#000" opacity=".18" />
-      <rect x="4" y="5" width="152" height="20" rx="8" fill={c.lid} />
-      <rect x="1" y="15" width="13" height="22" rx="4" fill={c.lid} stroke="#000" strokeOpacity=".15" />
-      <rect x="146" y="15" width="13" height="22" rx="4" fill={c.lid} stroke="#000" strokeOpacity=".15" />
-      <g transform="rotate(-2.5 80 72) translate(35 47)"><TapeArt number={tote.number} /></g>
-    </svg>
+    <span className={`face tint-${binColor(tote.color).tint} ${className}`}>
+      <Deco n={tote.number} />
+      <span className="big-number" role="img" aria-label={`Tote ${tote.number}`}>{tote.number || '?'}</span>
+      <ColorDot color={tote.color} />
+    </span>
   )
 }
 
-/** The tote's main photo with its tape label, or the drawn bin when there's no photo. */
+/** The tote's main photo with its number, or a plain number card when there's no photo. */
 export function ToteFace({ tote, large }: { tote: Tote; large?: boolean }) {
   const { photos } = useStore()
   const cover = coverOf(tote, photos)
-  const c = binColor(tote.color)
-  if (!cover) {
-    return (
-      <span className={`face tint-${c.tint} ${large ? 'large' : ''}`}>
-        <Deco n={tote.number} />
-        <Bin tote={tote} />
-      </span>
-    )
-  }
+  if (!cover) return <NumberCard tote={tote} className={large ? 'large' : ''} />
   return (
     <span className={`face has-photo ${large ? 'large' : ''}`}>
       <Picture photo={cover} full={large} />
-      <svg className="tape" viewBox="-2 -2 94 54" role="img" aria-label={`Tote ${tote.number}, ${c.label.toLowerCase()}`}>
-        <g transform="rotate(-2.5 45 25)"><TapeArt number={tote.number} /></g>
-      </svg>
-      <i className="dot" style={{ background: `linear-gradient(${c.lid} 45%, ${c.body} 45%)` }} />
+      <span className="number-badge" role="img" aria-label={`Tote ${tote.number}`}>{tote.number}</span>
+      <ColorDot color={tote.color} />
     </span>
   )
 }
