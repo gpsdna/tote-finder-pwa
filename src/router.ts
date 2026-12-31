@@ -21,7 +21,10 @@ let changed = () => {}
 
 export function go(path: string, replace = false) {
   scrolls.set(depth(), scrollY)
-  if (replace) history.replaceState({ depth: depth() }, '', '#/' + path)
+  if (replace) {
+    history.replaceState({ depth: depth() }, '', '#/' + path)
+    scrolls.delete(depth())
+  }
   else {
     history.pushState({ depth: depth() + 1 }, '', '#/' + path)
     scrolls.delete(depth())

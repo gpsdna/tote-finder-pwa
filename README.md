@@ -6,6 +6,10 @@ Everything you enter stays on your phone. This project holds only the app's code
 
 **Status:** stage 2 of 4 (totes, items, search, photos and backup). QR labels and offline use are still to come, so use pretend data for now.
 
+## The photo helper
+
+“Add from photo” suggests names for things using [TinyCLIP](https://github.com/wkcn/TinyCLIP), a free, open-source model (MIT licence). It runs on the phone, so photos are never sent anywhere. The names it knows are in `tools/labels.txt`; to change them, edit that file and run `tools/build_model.py`.
+
 ## For developers
 
 ```

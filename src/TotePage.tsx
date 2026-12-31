@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { parseItems } from './parse'
+import { AddFromPhoto } from './AddFromPhoto'
 import { AddPhotoButton, PhotoStrip, Thumb, Viewer } from './PhotoParts'
 import { go } from './router'
 import { useStore } from './store'
@@ -36,8 +37,11 @@ export function TotePage({ tote }: { tote: Tote }) {
 
         <div className="list-head">
           <h2>{inside.length ? plural(inside.length, 'item') : 'What’s inside?'}{out > 0 && <small> {out} taken out</small>}</h2>
+        </div>
+        <div className="add-ways">
+          <AddFromPhoto toteId={tote.id} primary={!adding && inside.length > 0} />
           {inside.length > 0 && (
-            <button className="btn small primary" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? 'Done' : 'Add items'}</button>
+            <button className="btn quiet" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? 'Close list' : 'Type a list'}</button>
           )}
         </div>
 
