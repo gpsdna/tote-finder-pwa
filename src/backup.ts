@@ -124,6 +124,7 @@ export function checkManifest(raw: unknown): Manifest {
     return {
       id: t.id, number, name: text(t.name, 80), location: text(t.location, 80),
       color: BIN_COLORS.some((c) => c.id === t.color) ? (t.color as string) : BIN_COLORS[0].id,
+      ...(isId(t.cover) && { cover: t.cover }),
       createdAt: time(t.createdAt), updatedAt: time(t.updatedAt),
     }
   })
@@ -187,7 +188,8 @@ export async function restoreBackup(file: Blob, m: Manifest, onProgress: (share:
   }
   if (expected.size) throw new BackupError(DAMAGED)
   await replaceAll({
-    totes: m.totes, items: m.items, exportedAt: m.exportedAt,
+    totes: m.totes.map(({ cover, ...t }) => (cover && fresh.has(cover) ? { ...t, cover: fresh.get(cover)! } : t)),
+    items: m.items, exportedAt: m.exportedAt,
     photos: m.photos.map((p) => ({ id: fresh.get(p.id)!, ownerId: p.ownerId, createdAt: p.createdAt })),
   })
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { getPicture } from './db'
 import { useStore } from './store'
-import type { Photo } from './types'
+import { coverOf, type Photo } from './types'
+import { Icon } from './ui'
 
 const thumbUrls = new Map<string, Promise<string>>()
 
@@ -31,13 +32,6 @@ export function Thumb({ photo, alt = '' }: { photo: Photo; alt?: string }) {
   return <span className="thumb">{src && <img src={src} alt={alt} />}</span>
 }
 
-const Camera = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 7.5h3.2L9 5h6l1.8 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z" />
-    <circle cx="12" cy="13" r="3.5" />
-  </svg>
-)
-
 /** On an iPhone this offers "Take Photo" as well as the photo library. */
 export function AddPhotoButton({ ownerId, label, text }: { ownerId: string; label: string; text?: string }) {
   const { addPhotos } = useStore()
@@ -54,13 +48,14 @@ export function AddPhotoButton({ ownerId, label, text }: { ownerId: string; labe
           setProgress('')
         }}
       />
-      {progress ? <span className="saving">{text ? `Saving ${progress}` : 'Saving'}</span> : <><Camera />{text && <span>{text}</span>}</>}
+      {progress ? <span className="saving">{text ? `Saving ${progress}` : 'Saving'}</span> : <><Icon name="camera" />{text && <span>{text}</span>}</>}
     </label>
   )
 }
 
 export function PhotoStrip({ ownerId, of }: { ownerId: string; of: string }) {
-  const { photos } = useStore()
+  const { photos, totes, setCover } = useStore()
+  const tote = totes.find((t) => t.id === ownerId)
   const mine = photos.filter((p) => p.ownerId === ownerId)
   const [open, setOpen] = useState<string | null>(null)
   return (
@@ -69,13 +64,17 @@ export function PhotoStrip({ ownerId, of }: { ownerId: string; of: string }) {
       {mine.map((p, n) => (
         <button type="button" key={p.id} aria-label={`Open photo ${n + 1} of ${of}`} onClick={() => setOpen(p.id)}><Thumb photo={p} /></button>
       ))}
-      {open && <Viewer photos={mine} start={open} of={of} onClose={() => setOpen(null)} />}
+      {open && <Viewer photos={mine} start={open} of={of} onClose={() => setOpen(null)}
+        main={tote && { id: coverOf(tote, photos)?.id, choose: (id) => { setCover(tote.id, id); setOpen(null) } }} />}
     </div>
   )
 }
 
 /** Full-screen photos. Swipe sideways for the next one. */
-export function Viewer({ photos, start, of, onClose }: { photos: Photo[]; start: string; of: string; onClose: () => void }) {
+export function Viewer({ photos, start, of, onClose, main }: {
+  photos: Photo[]; start: string; of: string; onClose: () => void
+  main?: { id?: string; choose: (id: string) => void }
+}) {
   const { removePhoto } = useStore()
   const dialog = useRef<HTMLDialogElement>(null)
   const reel = useRef<HTMLDivElement>(null)
@@ -111,6 +110,11 @@ export function Viewer({ photos, start, of, onClose }: { photos: Photo[]; start:
       {photos.length > 1 && (
         <div className="viewer-bar">
           <button type="button" disabled={now === 0} onClick={() => slide(now - 1)}>Previous</button>
+          {main && (
+            <button type="button" className="set-main" disabled={photos[now]?.id === main.id} onClick={() => main.choose(photos[now].id)}>
+              {photos[now]?.id === main.id ? 'Main photo' : 'Make main photo'}
+            </button>
+          )}
           <button type="button" disabled={now === photos.length - 1} onClick={() => slide(now + 1)}>Next</button>
         </div>
       )}
@@ -118,10 +122,10 @@ export function Viewer({ photos, start, of, onClose }: { photos: Photo[]; start:
   )
 }
 
-function Slide({ photo, near, alt }: { photo: Photo; near: boolean; alt: string }) {
+function useFull(photo: Photo, wanted: boolean) {
   const [src, setSrc] = useState('')
   useEffect(() => {
-    if (!near) return
+    if (!wanted) return
     let live = true
     let url = ''
     toUrl('fulls', photo.id).then((u) => {
@@ -134,6 +138,17 @@ function Slide({ photo, near, alt }: { photo: Photo; near: boolean; alt: string 
       if (url) URL.revokeObjectURL(url)
       setSrc('')
     }
-  }, [photo.id, near])
+  }, [photo.id, wanted])
+  return src
+}
+
+function Slide({ photo, near, alt }: { photo: Photo; near: boolean; alt: string }) {
+  const src = useFull(photo, near)
   return <div className="slide">{src && <img src={src} alt={alt} />}</div>
+}
+
+/** A photo that fills its frame: small and quick, or full quality for large spots. */
+export function Picture({ photo, full = false }: { photo: Photo; full?: boolean }) {
+  const src = useFull(photo, full)
+  return full && src ? <span className="thumb"><img src={src} alt="" /></span> : <Thumb photo={photo} />
 }

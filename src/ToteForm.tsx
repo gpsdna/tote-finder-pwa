@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { back, go } from './router'
 import { useStore } from './store'
-import { BIN_COLORS, type Tote } from './types'
-import { Bin, Header, plural } from './ui'
+import { BIN_COLORS, binColor, type Tote } from './types'
+import { Bin, Deco, Header, plural } from './ui'
 
 export function ToteForm({ tote }: { tote?: Tote }) {
   const { totes, items, addTote, updateTote, removeTote } = useStore()
@@ -47,7 +47,7 @@ export function ToteForm({ tote }: { tote?: Tote }) {
             setBusy(false)
           }}
         >
-          <div className="form-bin"><Bin tote={{ number: n || 0, color }} /></div>
+          <div className={`face form-bin tint-${binColor(color).tint}`}><Deco n={n} /><Bin tote={{ number: n || 0, color }} /></div>
 
           <label htmlFor="number">Number</label>
           <input

@@ -1,7 +1,7 @@
 import type { NewPhoto } from './types'
 
 const FULL_SIDE = 1600
-const THUMB_SIDE = 360
+const THUMB_SIDE = 600
 
 function openImage(file: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {

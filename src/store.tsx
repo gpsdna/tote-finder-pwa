@@ -25,6 +25,7 @@ interface Store extends Data {
   snoozeBackup: (until: number) => Promise<void>
   addPhotos: (ownerId: string, files: File[], onProgress: (n: number) => void) => Promise<void>
   removePhoto: (id: string) => Promise<boolean>
+  setCover: (toteId: string, photoId: string) => Promise<void>
   addTote: (d: ToteDraft) => Promise<Tote | null>
   updateTote: (id: string, d: ToteDraft) => Promise<boolean>
   removeTote: (id: string) => Promise<boolean>
@@ -126,6 +127,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           unreadable && `${unreadable === 1 ? 'One picture' : `${unreadable} pictures`} couldn’t be read`,
         ].filter(Boolean).join('. ')
         show(text, added.length ? undoable({ deletePhotos: added }) : undefined)
+      },
+      async setCover(toteId: string, photoId: string) {
+        const old = findTote(toteId)
+        if (!old) return
+        if (await save({ putTotes: [{ ...old, cover: photoId, updatedAt: Date.now() }] })) show('Main photo changed')
       },
       async removePhoto(id: string) {
         const kept = await keepForUndo(latest.current!.photos.filter((p) => p.id === id))

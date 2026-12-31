@@ -5,7 +5,7 @@ import { go } from './router'
 import { answer, search, type Hit } from './search'
 import { useStore } from './store'
 import { areaOf, type Tote } from './types'
-import { Bin, plural } from './ui'
+import { Bin, Deco, Icon, NavBar, plural, ToteFace } from './ui'
 
 interface Props {
   query: string
@@ -22,10 +22,7 @@ export function Home({ query, setQuery, area, setArea }: Props) {
   return (
     <>
       <header className="home-head">
-        <div className="home-title">
-          <h1>Tote Finder</h1>
-          <button className="bar-btn" onClick={() => go('backup')}>Backup</button>
-        </div>
+        <h1>Tote Finder</h1>
         <form
           role="search"
           onSubmit={(e) => {
@@ -33,6 +30,7 @@ export function Home({ query, setQuery, area, setArea }: Props) {
             ;(document.activeElement as HTMLElement | null)?.blur()
           }}
         >
+          <Icon name="search" />
           <input
             type="text"
             inputMode="search"
@@ -51,13 +49,14 @@ export function Home({ query, setQuery, area, setArea }: Props) {
               setQuery('')
               e.currentTarget.form?.querySelector('input')?.focus()
             }}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+              <Icon name="close" />
             </button>
           )}
         </form>
       </header>
       {!searching && backupDue(store) && (
-        <aside className="reminder">
+        <aside className="reminder tint-pink">
+          <Deco n={3} />
           <p><strong>Time for a backup.</strong> {store.lastBackup ? 'It’s been a month since the last one.' : 'You haven’t made one yet.'}</p>
           <div>
             <button className="btn primary" onClick={() => go('backup')}>Back up</button>
@@ -77,6 +76,7 @@ export function Home({ query, setQuery, area, setArea }: Props) {
           <button className="btn primary" onClick={() => go('new')}>Add your first tote</button>
         </main>
       )}
+      <NavBar at="home" />
     </>
   )
 }
@@ -101,7 +101,7 @@ function Totes({ area, setArea }: Pick<Props, 'area' | 'setArea'>) {
   const shown = active ? totes.filter((t) => areaOf(t.location).toLowerCase() === active.toLowerCase()) : totes
 
   return (
-    <main className="with-dock">
+    <main>
       {areas.length > 1 && (
         <div className="chips" role="group" aria-label="Filter by location">
           {['', ...areas].map((a) => (
@@ -118,27 +118,17 @@ function Totes({ area, setArea }: Pick<Props, 'area' | 'setArea'>) {
           </li>
         ))}
       </ul>
-      <div className="dock">
-        <button className="btn primary" onClick={() => go('new')}>Add a tote</button>
-      </div>
     </main>
   )
 }
 
 function ToteCard({ tote, count }: { tote: Tote; count: number }) {
-  const { photos, items } = useStore()
-  // Photos of the whole tote first, then photos of single items.
-  const peek = useMemo(() => {
-    const inside = new Set(items.filter((i) => i.toteId === tote.id).map((i) => i.id))
-    return [...photos.filter((p) => p.ownerId === tote.id), ...photos.filter((p) => inside.has(p.ownerId))].slice(0, 3)
-  }, [photos, items, tote.id])
   return (
     <button className="tote-card" onClick={() => go(`tote/${tote.id}`)}>
-      <Bin tote={tote} />
+      <ToteFace tote={tote} />
       <strong>{tote.name || `Tote ${tote.number}`}</strong>
       {tote.location && <span>{tote.location}</span>}
       <span>{count ? plural(count, 'item') : 'Empty'}</span>
-      {peek.length > 0 && <div className="peek">{peek.map((p) => <Thumb key={p.id} photo={p} />)}</div>}
     </button>
   )
 }
@@ -150,7 +140,10 @@ function Results({ query }: { query: string }) {
   const a = answer(result)
   return (
     <main className="results">
-      <p className={`answer ${a.kind}`} aria-live="polite">{a.text}</p>
+      <div className={`answer tint-${a.kind === 'yes' ? 'green' : a.kind === 'maybe' ? 'yellow' : 'pink'}`}>
+        <Deco n={a.kind === 'yes' ? 0 : a.kind === 'maybe' ? 2 : 1} />
+        <p aria-live="polite">{a.text}</p>
+      </div>
       <HitList hits={result.yes} />
       {result.yes.length > 0 && result.maybe.length > 0 && <h2>Close matches</h2>}
       <HitList hits={result.maybe} />
@@ -179,15 +172,14 @@ function HitList({ hits }: { hits: Hit[] }) {
         const photo = photos.find((p) => p.ownerId === item.id)
         return <li key={item.id}>
           <button onClick={() => go(`tote/${tote.id}`)}>
-            <Bin tote={tote} />
+            {photo ? <Thumb photo={photo} alt={`Photo of ${item.name}`} /> : <Bin tote={tote} />}
             <span className="hit-text">
-              <strong>{item.name}{item.quantity > 1 && <em> ×{item.quantity}</em>}</strong>
+              <strong>{item.name}{item.quantity > 1 && <em>×{item.quantity}</em>}</strong>
               <span>Tote {tote.number}{tote.name && `, ${tote.name}`}</span>
               {tote.location && <span>{tote.location}</span>}
               {item.notes && <span className="note">{item.notes}</span>}
               {item.takenOut && <span className="out-tag">Taken out</span>}
             </span>
-            {photo && <Thumb photo={photo} alt={`Photo of ${item.name}`} />}
           </button>
         </li>
       })}

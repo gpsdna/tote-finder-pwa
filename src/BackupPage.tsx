@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { BackupError, fileDate, handOver, makeBackup, makeCsv, readBackup, restoreBackup } from './backup'
 import { setMeta } from './db'
 import { useStore } from './store'
-import { Header, plural } from './ui'
+import { Deco, NavBar, plural } from './ui'
 
 const niceDate = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
 const niceSize = (n: number) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : `${(n / 1e6).toFixed(1)} MB`)
@@ -32,12 +32,13 @@ export function BackupPage() {
 
   return (
     <>
-      <Header title="Backup" fallback="" />
+      <header className="home-head"><h1>Backup</h1></header>
       <main className="backup">
         {problem && <p className="problem" role="alert">{problem}</p>}
         {busy && <p className="busy" role="status">{busy}</p>}
 
-        <section>
+        <section className="tint-yellow">
+          <Deco n={2} />
           <h2>Back up</h2>
           <p>
             Your totes live only on this phone. A backup puts everything in one file you can keep
@@ -66,7 +67,8 @@ export function BackupPage() {
           )}
         </section>
 
-        <section>
+        <section className="tint-blue">
+          <Deco n={1} />
           <h2>Restore</h2>
           {found ? (
             <>
@@ -102,7 +104,8 @@ export function BackupPage() {
           )}
         </section>
 
-        <section>
+        <section className="tint-plain">
+          <Deco n={0} />
           <h2>Item list</h2>
           <p>A CSV file you can open in Numbers or Excel. It can’t be used to restore.</p>
           <button className="btn quiet" disabled={!items.length || !!busy} onClick={() => run('', async () => {
@@ -112,6 +115,7 @@ export function BackupPage() {
           </button>
         </section>
       </main>
+      <NavBar at="backup" />
     </>
   )
 }
