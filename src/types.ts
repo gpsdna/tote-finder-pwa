@@ -45,3 +45,17 @@ export const binColor = (id: string) => BIN_COLORS.find((c) => c.id === id) ?? B
 
 /** "Garage, top shelf" belongs to the area "Garage". */
 export const areaOf = (location: string) => location.split(',')[0].trim()
+
+/** Picture details. The pictures themselves are stored separately, so lists stay fast. */
+export interface Photo {
+  id: string
+  /** The id of the tote or item this photo belongs to. */
+  ownerId: string
+  createdAt: number
+}
+
+export interface NewPhoto {
+  photo: Photo
+  full: ArrayBuffer
+  thumb: ArrayBuffer
+}

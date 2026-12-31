@@ -1,4 +1,6 @@
 import { useDeferredValue, useMemo } from 'react'
+import { backupDue, SNOOZE_MS } from './backup'
+import { Thumb } from './PhotoParts'
 import { go } from './router'
 import { answer, search, type Hit } from './search'
 import { useStore } from './store'
@@ -13,13 +15,17 @@ interface Props {
 }
 
 export function Home({ query, setQuery, area, setArea }: Props) {
-  const { totes } = useStore()
+  const store = useStore()
+  const { totes } = store
   const searching = query.trim() !== ''
 
   return (
     <>
       <header className="home-head">
-        <h1>Tote Finder</h1>
+        <div className="home-title">
+          <h1>Tote Finder</h1>
+          <button className="bar-btn" onClick={() => go('backup')}>Backup</button>
+        </div>
         <form
           role="search"
           onSubmit={(e) => {
@@ -50,6 +56,15 @@ export function Home({ query, setQuery, area, setArea }: Props) {
           )}
         </form>
       </header>
+      {!searching && backupDue(store) && (
+        <aside className="reminder">
+          <p><strong>Time for a backup.</strong> {store.lastBackup ? 'It’s been a month since the last one.' : 'You haven’t made one yet.'}</p>
+          <div>
+            <button className="btn primary" onClick={() => go('backup')}>Back up</button>
+            <button className="btn quiet" onClick={() => store.snoozeBackup(Date.now() + SNOOZE_MS)}>Later</button>
+          </div>
+        </aside>
+      )}
       {searching ? (
         <Results query={query} />
       ) : totes.length ? (
@@ -111,12 +126,19 @@ function Totes({ area, setArea }: Pick<Props, 'area' | 'setArea'>) {
 }
 
 function ToteCard({ tote, count }: { tote: Tote; count: number }) {
+  const { photos, items } = useStore()
+  // Photos of the whole tote first, then photos of single items.
+  const peek = useMemo(() => {
+    const inside = new Set(items.filter((i) => i.toteId === tote.id).map((i) => i.id))
+    return [...photos.filter((p) => p.ownerId === tote.id), ...photos.filter((p) => inside.has(p.ownerId))].slice(0, 3)
+  }, [photos, items, tote.id])
   return (
     <button className="tote-card" onClick={() => go(`tote/${tote.id}`)}>
       <Bin tote={tote} />
       <strong>{tote.name || `Tote ${tote.number}`}</strong>
       {tote.location && <span>{tote.location}</span>}
       <span>{count ? plural(count, 'item') : 'Empty'}</span>
+      {peek.length > 0 && <div className="peek">{peek.map((p) => <Thumb key={p.id} photo={p} />)}</div>}
     </button>
   )
 }
@@ -149,11 +171,13 @@ function Results({ query }: { query: string }) {
 }
 
 function HitList({ hits }: { hits: Hit[] }) {
+  const { photos } = useStore()
   if (!hits.length) return null
   return (
     <ul className="hits">
-      {hits.map(({ item, tote }) => (
-        <li key={item.id}>
+      {hits.map(({ item, tote }) => {
+        const photo = photos.find((p) => p.ownerId === item.id)
+        return <li key={item.id}>
           <button onClick={() => go(`tote/${tote.id}`)}>
             <Bin tote={tote} />
             <span className="hit-text">
@@ -163,9 +187,10 @@ function HitList({ hits }: { hits: Hit[] }) {
               {item.notes && <span className="note">{item.notes}</span>}
               {item.takenOut && <span className="out-tag">Taken out</span>}
             </span>
+            {photo && <Thumb photo={photo} alt={`Photo of ${item.name}`} />}
           </button>
         </li>
-      ))}
+      })}
     </ul>
   )
 }

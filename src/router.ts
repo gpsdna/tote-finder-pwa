@@ -3,11 +3,12 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 export type Route =
   | { page: 'home' }
   | { page: 'new' }
+  | { page: 'backup' }
   | { page: 'tote' | 'editTote' | 'item'; id: string }
 
 function parse(): Route {
   const [page, id, sub] = location.hash.replace(/^#\/?/, '').split('/')
-  if (page === 'new') return { page: 'new' }
+  if (page === 'new' || page === 'backup') return { page }
   if (page === 'tote' && id) return { page: sub === 'edit' ? 'editTote' : 'tote', id }
   if (page === 'item' && id) return { page: 'item', id }
   return { page: 'home' }

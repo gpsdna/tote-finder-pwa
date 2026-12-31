@@ -4,7 +4,7 @@ A phone-first app that answers "Do I have…?" and tells you which storage tote 
 
 Everything you enter stays on your phone. This project holds only the app's code, never your totes or photos.
 
-**Status:** stage 1 of 4 (totes, items and search). Photos, backup, QR labels and offline use are still to come, so use pretend data for now.
+**Status:** stage 2 of 4 (totes, items, search, photos and backup). QR labels and offline use are still to come, so use pretend data for now.
 
 ## For developers
 

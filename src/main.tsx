@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/permanent-marker/latin-400.css'
 import './styles.css'
+import { BackupPage } from './BackupPage'
 import { Home } from './Home'
 import { ItemPage } from './ItemPage'
 import { go, useRoute } from './router'
@@ -18,7 +19,7 @@ function App() {
 
   const tote = route.page === 'tote' || route.page === 'editTote' ? totes.find((t) => t.id === route.id) : undefined
   const item = route.page === 'item' ? items.find((i) => i.id === route.id) : undefined
-  const missing = !tote && !item && route.page !== 'home' && route.page !== 'new'
+  const missing = !tote && !item && 'id' in route
 
   // The page's tote or item no longer exists (for example, an undone add).
   useEffect(() => {
@@ -34,6 +35,7 @@ function App() {
       {route.page === 'tote' && tote && <TotePage key={tote.id} tote={tote} />}
       {route.page === 'editTote' && tote && <ToteForm key={tote.id} tote={tote} />}
       {item && <ItemPage key={item.id} item={item} />}
+      {route.page === 'backup' && <BackupPage />}
       <ToastBar />
     </>
   )

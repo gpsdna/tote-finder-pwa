@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { parseItems } from './parse'
+import { AddPhotoButton, PhotoStrip, Thumb, Viewer } from './PhotoParts'
 import { go } from './router'
 import { useStore } from './store'
 import type { Item, Tote } from './types'
@@ -32,6 +33,8 @@ export function TotePage({ tote }: { tote: Tote }) {
             <p>{inside.length ? plural(inside.length, 'item') : 'Empty'}{out > 0 && `, ${out} taken out`}</p>
           </div>
         </section>
+
+        <PhotoStrip ownerId={tote.id} of={`tote ${tote.number}`} />
 
         <form
           className="add"
@@ -68,9 +71,17 @@ export function TotePage({ tote }: { tote: Tote }) {
 }
 
 function ItemRow({ item }: { item: Item }) {
-  const { updateItem } = useStore()
+  const { updateItem, photos } = useStore()
+  const mine = photos.filter((p) => p.ownerId === item.id)
+  const [open, setOpen] = useState(false)
   return (
     <li className={item.takenOut ? 'is-out' : ''}>
+      {mine.length ? (
+        <button className="item-photo" aria-label={`Open photo of ${item.name}`} onClick={() => setOpen(true)}><Thumb photo={mine[0]} /></button>
+      ) : (
+        <AddPhotoButton ownerId={item.id} label={`Add a photo of ${item.name}`} />
+      )}
+      {open && mine.length > 0 && <Viewer photos={mine} start={mine[0].id} of={item.name} onClose={() => setOpen(false)} />}
       <button className="item-main" onClick={() => go(`item/${item.id}`)} aria-label={`Edit ${item.name}`}>
         <strong>{item.name}{item.quantity > 1 && <em> ×{item.quantity}</em>}</strong>
         {item.notes && <span>{item.notes}</span>}

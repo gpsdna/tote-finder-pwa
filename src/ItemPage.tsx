@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MAX_QUANTITY } from './parse'
+import { PhotoStrip } from './PhotoParts'
 import { back } from './router'
 import { useStore } from './store'
 import type { Item } from './types'
@@ -21,6 +22,7 @@ export function ItemPage({ item }: { item: Item }) {
     <>
       <Header title="Edit item" fallback={home} />
       <main>
+        <PhotoStrip ownerId={item.id} of={item.name} />
         <form
           className="form"
           onSubmit={async (e) => {
