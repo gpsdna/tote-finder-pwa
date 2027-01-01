@@ -39,8 +39,8 @@ export const usualPaper = (locale = navigator.language): Paper =>
 
 const FONT = "'Outfit Variable', -apple-system, sans-serif"
 
-/** Splits a name over at most two lines, shortening it if it still doesn't fit. */
-export function fitLines(text: string, fits: (s: string) => boolean): string[] {
+/** Splits a name over a few lines, shortening it if it still doesn't fit. */
+export function fitLines(text: string, fits: (s: string) => boolean, most = 2): string[] {
   const shorten = (s: string) => {
     if (fits(s)) return s
     const letters = [...s]
@@ -48,10 +48,14 @@ export function fitLines(text: string, fits: (s: string) => boolean): string[] {
     return letters.join('').trimEnd() + '…'
   }
   const words = text.split(/\s+/).filter(Boolean)
-  if (!words.length) return []
-  let first = words.shift()!
-  while (words.length && fits(`${first} ${words[0]}`)) first += ` ${words.shift()}`
-  return words.length ? [shorten(first), shorten(words.join(' '))] : [shorten(first)]
+  const lines: string[] = []
+  while (words.length) {
+    if (lines.length === most - 1) return [...lines, shorten(words.join(' '))]
+    let line = words.shift()!
+    while (words.length && fits(`${line} ${words[0]}`)) line += ` ${words.shift()}`
+    lines.push(shorten(line))
+  }
+  return lines
 }
 
 function drawLabel(c: CanvasRenderingContext2D, tote: Tote, x: number, y: number, w: number, h: number, size: LabelSize) {
@@ -165,4 +169,98 @@ export async function labelsPdf(totes: Tote[], paper: Paper, size: LabelSize): P
     pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), width, height })
   }
   return new File([makePdf(pages, paper)], 'tote-labels.pdf', { type: 'application/pdf' })
+}
+
+/*
+ * Single labels for a NIIMBOT B1. Its print head has 8 dots per millimetre and covers the
+ * middle 48 mm, so nothing is drawn near the edges and every QR square is a whole number of dots.
+ */
+export type RollSize = '50x30' | '40x30' | '50x50'
+const DOTS = 8
+/** Pictures are this many times larger than the print head needs, so resizing stays sharp. */
+const ENLARGE = 3
+
+export function drawRollLabel(tote: Tote, size: RollSize): HTMLCanvasElement {
+  const [w, h] = size.split('x').map((mm) => Number(mm) * DOTS)
+  const canvas = document.createElement('canvas')
+  canvas.width = w * ENLARGE
+  canvas.height = h * ENLARGE
+  const c = canvas.getContext('2d')!
+  c.scale(ENLARGE, ENLARGE)
+  c.fillStyle = '#fff'
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#000'
+  const pad = 16
+  const wide = w > h
+  const squares = qrSquares(labelCode(tote.id))
+  const dot = Math.floor((wide ? Math.min(h - pad * 2, w * 0.55) : h - pad * 3 - 92) / squares.length)
+  const side = dot * squares.length
+  const left = wide ? pad + 2 : Math.round((w - side) / 2)
+  const top = wide ? Math.round((h - side) / 2) : pad + 4
+  squares.forEach((row, y) => row.forEach((dark, x) => dark && c.fillRect(left + x * dot, top + y * dot, dot, dot)))
+
+  const number = String(tote.number)
+  const numberSize = (most: number, room: number) => {
+    c.font = `600 ${most}px ${FONT}`
+    const fitted = Math.min(most, (most * room) / c.measureText(number).width)
+    c.font = `600 ${fitted}px ${FONT}`
+    return fitted
+  }
+  let nameSize = 25
+  const nameLines = (room: number, most: number) => {
+    c.font = `600 ${nameSize}px ${FONT}`
+    // A slightly smaller name beats one with its longest word cut short.
+    const longest = Math.max(0, ...tote.name.split(/\s+/).map((word) => c.measureText(word).width))
+    if (longest > room) nameSize = Math.max(17, Math.floor((nameSize * room) / longest))
+    c.font = `600 ${nameSize}px ${FONT}`
+    return fitLines(tote.name, (s) => c.measureText(s).width <= room, most)
+  }
+  if (wide) {
+    // The number above the name, beside the code.
+    const x = left + side + dot * 2
+    const room = w - pad - x
+    const lines = nameLines(room, 3)
+    const tall = numberSize(104, room)
+    const block = tall * 0.72 + (lines.length ? 14 + lines.length * nameSize * 1.15 : 0)
+    let y = (h - block) / 2 + tall * 0.72
+    c.fillText(number, x, y)
+    c.font = `600 ${nameSize}px ${FONT}`
+    y += 14
+    for (const line of lines) c.fillText(line, x, (y += nameSize * 1.15) - nameSize * 0.15)
+  } else {
+    // The number and name side by side, under the code.
+    const middle = (top + side + h) / 2
+    const tall = numberSize(88, w * 0.4)
+    const numberWidth = c.measureText(number).width
+    const room = w - pad * 2 - numberWidth - 18
+    const lines = nameLines(room, 2)
+    const nameWidth = Math.max(0, ...lines.map((l) => c.measureText(l).width))
+    const x = (w - numberWidth - (lines.length ? 18 + nameWidth : 0)) / 2
+    numberSize(88, w * 0.4)
+    c.fillText(number, x, middle + tall * 0.36)
+    c.font = `600 ${nameSize}px ${FONT}`
+    lines.forEach((line, n) => c.fillText(line, x + numberWidth + 18, middle + nameSize * (0.36 + (n - (lines.length - 1) / 2) * 1.15)))
+  }
+
+  // Thermal printers only print black or nothing, so decide each dot here instead of leaving greys.
+  const picture = c.getImageData(0, 0, canvas.width, canvas.height)
+  for (let i = 0; i < picture.data.length; i += 4) {
+    picture.data[i] = picture.data[i + 1] = picture.data[i + 2] = picture.data[i] < 140 ? 0 : 255
+  }
+  c.putImageData(picture, 0, 0)
+  return canvas
+}
+
+/** One picture per tote, ready for the NIIMBOT app. */
+export async function rollLabels(totes: Tote[], size: RollSize): Promise<File[]> {
+  await document.fonts?.load(`600 30px ${FONT}`).catch(() => {})
+  const files: File[] = []
+  for (const tote of totes) {
+    const canvas = drawRollLabel(tote, size)
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
+    canvas.width = canvas.height = 0
+    if (!blob) throw new Error('The labels could not be drawn')
+    files.push(new File([blob], `tote-${tote.number}-label.png`, { type: 'image/png' }))
+  }
+  return files
 }

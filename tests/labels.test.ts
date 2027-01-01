@@ -26,6 +26,7 @@ test('long names fit on two lines', () => {
   expect(fitLines('Camping', fits)).toEqual(['Camping'])
   expect(fitLines('Old winter coats', fits)).toEqual(['Old winter', 'coats'])
   expect(fitLines('Supercalifragilistic things galore', fits)).toEqual(['Supercali…', 'things ga…'])
+  expect(fitLines('Old winter coats and hats', fits, 3)).toEqual(['Old winter', 'coats and', 'hats'])
   expect(fitLines('', fits)).toEqual([])
 })
 test('paper follows the phone’s region', () => {

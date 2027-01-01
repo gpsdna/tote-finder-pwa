@@ -210,24 +210,27 @@ export function makeCsv(totes: Tote[], items: Item[]): string {
 }
 
 /** Opens the iPhone share sheet, or downloads where there isn't one. False means cancelled. */
-export async function handOver(file: File): Promise<boolean> {
-  if (navigator.canShare?.({ files: [file] })) {
+export async function handOver(what: File | File[]): Promise<boolean> {
+  const files = Array.isArray(what) ? what : [what]
+  if (navigator.canShare?.({ files })) {
     try {
-      await navigator.share({ files: [file] })
+      await navigator.share({ files })
       return true
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return false
       // Sharing isn't possible after all: fall through to a download.
     }
   }
-  const url = URL.createObjectURL(file)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = file.name
-  document.body.append(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  for (const file of files) {
+    const url = URL.createObjectURL(file)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = file.name
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  }
   return true
 }
 

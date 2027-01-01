@@ -45,7 +45,15 @@ Updates don’t erase anything. When one is ready, the app shows **Update now**.
 
 ## Labels
 
-**Labels** makes a PDF to print, and **Scan** opens a tote from its label. A label’s code holds only a random ID, never what’s in the tote, and keeps working if you rename or renumber the tote.
+**With a NIIMBOT B1:** iPhone web apps can’t use Bluetooth, so labels go through the NIIMBOT app.
+
+1. In **Labels**, choose **NIIMBOT B1** and the size of your label roll, then save the pictures to Photos.
+2. In the NIIMBOT app, start a label of the same size, add a picture from your photos, and stretch it to fill the label.
+3. Print one and try **Scan** on it before printing the rest.
+
+**With a paper printer:** choose **Paper printer** to get a PDF to print and cut out.
+
+**Scan** opens a tote from its label. A label’s code holds only a random ID, never what’s in the tote, and keeps working if you rename or renumber the tote.
 
 ## The photo helper
 
