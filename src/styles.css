@@ -305,3 +305,15 @@ body:has(.toast) main { padding-bottom: calc(210px + var(--safe-b)); }
 .scan-note { min-height: 46px; margin: 14px 0 10px; text-align: center; font-weight: 500; }
 .scan .panel h2 { font-size: 20px; }
 @media (max-width: 350px) { .nav button { font-size: 12px; } .nav { grid-template-columns: 1fr 1fr 68px 1fr 1fr; padding: 0 4px; } }
+
+/* Installing and status */
+.install { position: relative; overflow: hidden; margin: 8px var(--pad) 16px; padding: 20px; border-radius: 26px; }
+.install > :not(.deco) { position: relative; }
+.install h2 { max-width: 15ch; margin-bottom: 8px; font-size: 20px; }
+.install ol { margin: 12px 0 16px; padding-left: 22px; }
+.install li + li { margin-top: 6px; }
+.install .btn { margin: 0 0 8px; }
+.status li { position: relative; padding: 5px 0 5px 24px; }
+.status li::before { content: ''; position: absolute; left: 0; top: 11px; width: 12px; height: 12px; border: 2px solid var(--edge); border-radius: 50%; }
+.status .ok::before { border-color: var(--green); background: var(--green); }
+.install .deco path + path { display: none; }

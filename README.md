@@ -1,18 +1,55 @@
 # Tote Finder
 
-A phone-first app that answers "Do I have…?" and tells you which storage tote it's in.
+Answers “Do I have…?” and tells you which storage tote it’s in, even with no signal.
 
-Everything you enter stays on your phone. This project holds only the app's code, never your totes or photos.
+**Your totes and photos stay on your phone.** They are never sent anywhere, and this project holds only the app’s code. It’s free: no account, server or paid service.
 
-**Status:** stage 3 of 4 (totes, items, search, photos, backup, labels and scanning). Offline use is still to come, so use pretend data for now.
+## Put it on your iPhone
 
-## The photo helper
+Do this **before** adding real totes. The Home Screen app keeps its own totes, separate from Safari’s.
 
-“Add from photo” suggests names for things using Google’s [SigLIP 2](https://github.com/google-research/big_vision), a free, open-source model (Apache 2.0 licence). It runs on the phone, so photos are never sent anywhere. The names it knows are in `tools/labels.txt`; to change them, edit that file and run `tools/build_model.py`.
+1. Open <https://gpsdna.github.io/tote-finder-pwa/> in Safari.
+2. Tap **Share**. If you don’t see it, tap **•••** first.
+3. Tap **Add to Home Screen**. It may be under **More**.
+4. Leave **Open as Web App** on if you see it, then tap **Add**.
+5. Open Tote Finder from the Home Screen once while you have a signal. In **Backup**, look for “Works with no signal”.
+
+From then on, always use the Home Screen icon.
+
+## Back up
+
+Your totes exist only on your phone, so a backup is your only second copy. The app reminds you once a month.
+
+1. Tap **Backup**, then **Make a backup**.
+2. Tap **Save the file**, then **Save to Files**, then **iCloud Drive**, then **Save**.
+
+That one file holds everything, photos included.
+
+## Restore, or move to a new phone
+
+1. On the new phone, put the app on the Home Screen and open it from there.
+2. Tap **Backup**, then **Choose a backup file**, and pick the newest one from iCloud Drive.
+3. Check the date and number of totes, then tap **Restore this backup**.
+
+Restoring **replaces** everything in the app. Printed labels keep working afterwards.
+
+## Don’t lose your totes
+
+These erase them from the phone, so back up first:
+
+- deleting the Tote Finder icon from your Home Screen
+- clearing Safari’s website data in Settings
+- erasing or replacing the phone
+
+Updates don’t erase anything. When one is ready, the app shows **Update now**.
 
 ## Labels
 
-**Labels** makes a PDF to print, and **Scan** opens a tote from its label using the camera inside the app. A label's code holds only a random ID, never what's in the tote, and keeps working if you rename or renumber the tote. Made with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) and read with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT, built on ZXing-C++, Apache 2.0).
+**Labels** makes a PDF to print, and **Scan** opens a tote from its label. A label’s code holds only a random ID, never what’s in the tote, and keeps working if you rename or renumber the tote.
+
+## The photo helper
+
+**Add from photo** suggests names for things. It’s a one-time download of about 84 MB, then works with no signal. If a guess is wrong, tap the item in the photo.
 
 ## For developers
 
@@ -23,4 +60,9 @@ npm test        # run the tests
 npm run build   # make the finished app in dist/
 ```
 
-Once this project is public and GitHub Pages is on, every change pushed to `main` is tested and published.
+Every change pushed to `main` is tested and published to GitHub Pages.
+
+- **Keep the web address.** Saved totes belong to it, so renaming the repository or account would leave them behind. Back up first.
+- **Saved data:** follow the rules at the top of `src/db.ts`. `tests/upgrade.test.ts` stops publishing if data from the first version can no longer be opened.
+- **Photo helper names** are in `tools/labels.txt`. After editing, run `tools/build_model.py`.
+- **Made with** [SigLIP 2](https://github.com/google-research/big_vision) (Apache 2.0), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) and [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT, built on ZXing-C++, Apache 2.0).

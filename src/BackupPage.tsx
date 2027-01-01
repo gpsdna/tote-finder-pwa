@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BackupError, fileDate, handOver, makeBackup, makeCsv, readBackup, restoreBackup } from './backup'
 import { setMeta } from './db'
+import { installed } from './Install'
+import { useOffline } from './offline'
 import { useStore } from './store'
 import { Deco, NavBar, plural } from './ui'
 
@@ -114,8 +116,32 @@ export function BackupPage() {
             Export item list
           </button>
         </section>
+
+        <PhoneStatus />
       </main>
       <NavBar at="backup" />
     </>
+  )
+}
+
+/** Plain facts about how safely the app is set up on this phone. */
+function PhoneStatus() {
+  const { saved } = useOffline()
+  const [kept, setKept] = useState(false)
+  useEffect(() => {
+    navigator.storage?.persisted?.().then(setKept, () => {})
+  }, [])
+  const lines: [boolean, string, string][] = [
+    [installed, 'Opened from your Home Screen', 'Not opened from your Home Screen'],
+    [saved, 'Works with no signal', 'Not saved for use with no signal yet'],
+    [kept, 'Your phone has agreed to keep your totes', 'Your phone hasn’t promised to keep your totes, so back up often'],
+  ]
+  return (
+    <section className="tint-plain">
+      <h2>On this phone</h2>
+      <ul className="status">
+        {lines.map(([ok, yes, no]) => <li key={yes} className={ok ? 'ok' : ''}>{ok ? yes : no}</li>)}
+      </ul>
+    </section>
   )
 }

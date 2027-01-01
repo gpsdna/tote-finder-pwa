@@ -1,5 +1,7 @@
 import { useDeferredValue, useMemo } from 'react'
 import { backupDue, SNOOZE_MS } from './backup'
+import { InstallCard } from './Install'
+import { applyUpdate, useOffline } from './offline'
 import { Thumb } from './PhotoParts'
 import { go } from './router'
 import { answer, search, type Hit } from './search'
@@ -18,6 +20,7 @@ export function Home({ query, setQuery, area, setArea }: Props) {
   const store = useStore()
   const { totes } = store
   const searching = query.trim() !== ''
+  const { update } = useOffline()
 
   return (
     <>
@@ -54,6 +57,14 @@ export function Home({ query, setQuery, area, setArea }: Props) {
           )}
         </form>
       </header>
+      {!searching && update && (
+        <aside className="reminder tint-green">
+          <Deco n={0} />
+          <p><strong>An update is ready.</strong> Your totes and photos stay as they are.</p>
+          <div><button className="btn primary" onClick={applyUpdate}>Update now</button></div>
+        </aside>
+      )}
+      {!searching && <InstallCard />}
       {!searching && backupDue(store) && (
         <aside className="reminder tint-pink">
           <Deco n={3} />

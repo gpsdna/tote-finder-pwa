@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { askForPersistentStorage, getPhotos, loadAll, removeParked, setMeta, write, type Change, type Data } from './db'
+import { applyUpdate } from './offline'
 import type { ParsedItem } from './parse'
 import { shrink } from './photos'
 import type { Item, NewPhoto, Photo, Tote } from './types'
@@ -220,7 +221,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         <h1>Tote Finder can’t open its saved data</h1>
         <p>Nothing has been deleted. Close the app completely and open it again.</p>
         <p>If you’re using a Private Browsing tab, switch to a normal one.</p>
-        <button className="btn primary" onClick={() => window.location.reload()}>Try again</button>
+        <button className="btn primary" onClick={applyUpdate}>Try again</button>
       </main>
     )
   }

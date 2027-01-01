@@ -8,6 +8,7 @@ import { ItemPage } from './ItemPage'
 import { LabelsPage } from './LabelsPage'
 import { ScanPage } from './ScanPage'
 import { removeOldHelpers } from './identify'
+import { startOffline } from './offline'
 import { go, useRoute } from './router'
 import { StoreProvider, useStore } from './store'
 import { ToteForm } from './ToteForm'
@@ -47,6 +48,7 @@ function App() {
 }
 
 removeOldHelpers()
+startOffline()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
