@@ -80,6 +80,7 @@ export function TotePage({ tote }: { tote: Tote }) {
             {inside.map((i) => <ItemRow key={i.id} item={i} />)}
           </ul>
         )}
+        <button className="link tote-label" onClick={() => go(`labels/${tote.id}`)}>Print this tote’s label</button>
       </main>
     </>
   )

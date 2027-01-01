@@ -5,6 +5,8 @@ import './styles.css'
 import { BackupPage } from './BackupPage'
 import { Home } from './Home'
 import { ItemPage } from './ItemPage'
+import { LabelsPage } from './LabelsPage'
+import { ScanPage } from './ScanPage'
 import { removeOldHelpers } from './identify'
 import { go, useRoute } from './router'
 import { StoreProvider, useStore } from './store'
@@ -37,6 +39,8 @@ function App() {
       {route.page === 'editTote' && tote && <ToteForm key={tote.id} tote={tote} />}
       {item && <ItemPage key={item.id} item={item} />}
       {route.page === 'backup' && <BackupPage />}
+      {route.page === 'labels' && <LabelsPage key={route.only ?? 'all'} only={route.only} />}
+      {route.page === 'scan' && <ScanPage />}
       <ToastBar />
     </>
   )

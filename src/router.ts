@@ -4,11 +4,14 @@ export type Route =
   | { page: 'home' }
   | { page: 'new' }
   | { page: 'backup' }
+  | { page: 'scan' }
+  | { page: 'labels'; only?: string }
   | { page: 'tote' | 'editTote' | 'item'; id: string }
 
 function parse(): Route {
   const [page, id, sub] = location.hash.replace(/^#\/?/, '').split('/')
-  if (page === 'new' || page === 'backup') return { page }
+  if (page === 'new' || page === 'backup' || page === 'scan') return { page }
+  if (page === 'labels') return { page, only: id }
   if (page === 'tote' && id) return { page: sub === 'edit' ? 'editTote' : 'tote', id }
   if (page === 'item' && id) return { page: 'item', id }
   return { page: 'home' }

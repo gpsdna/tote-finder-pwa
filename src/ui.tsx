@@ -16,6 +16,8 @@ const ICONS = {
   totes: 'M3 5h18v4H3zM5 9l1.2 10h11.6L19 9M10 13h4',
   backup: 'M12 15V4M8 8l4-4 4 4M4 14v5h16v-5',
   camera: 'M4 7.5h3.2L9 5h6l1.8 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1ZM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',
+  scan: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16',
+  label: 'M4 4h7v7H4zM4 15h5v5H4zM15 4h5v5h-5zM13 13h3v3h-3zM20 13v7h-7',
   star: 'm12 4 2.4 5.2 5.6.7-4.1 3.9 1.1 5.6L12 16.6l-5 2.8 1.1-5.6L4 9.9l5.6-.7L12 4Z',
 }
 
@@ -29,12 +31,19 @@ export function Header({ title, fallback, action }: { title: string; fallback: s
   )
 }
 
-export function NavBar({ at }: { at: 'home' | 'backup' }) {
+type Place = 'home' | 'labels' | 'backup'
+
+export function NavBar({ at }: { at: Place }) {
+  const tab = (place: Place, path: string, icon: keyof typeof ICONS, text: string) => (
+    <button aria-current={at === place ? 'page' : undefined} onClick={() => at !== place && go(path)}><Icon name={icon} />{text}</button>
+  )
   return (
     <nav className="nav">
-      <button aria-current={at === 'home' ? 'page' : undefined} onClick={() => at !== 'home' && go('')}><Icon name="totes" />Totes</button>
+      {tab('home', '', 'totes', 'Totes')}
+      <button onClick={() => go('scan')}><Icon name="scan" />Scan</button>
       <button className="nav-add" aria-label="Add a tote" onClick={() => go('new')}><Icon name="plus" /></button>
-      <button aria-current={at === 'backup' ? 'page' : undefined} onClick={() => at !== 'backup' && go('backup')}><Icon name="backup" />Backup</button>
+      {tab('labels', 'labels', 'label', 'Labels')}
+      {tab('backup', 'backup', 'backup', 'Backup')}
     </nav>
   )
 }
