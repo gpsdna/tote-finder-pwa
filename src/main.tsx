@@ -5,6 +5,7 @@ import './styles.css'
 import { BackupPage } from './BackupPage'
 import { Home } from './Home'
 import { ItemPage } from './ItemPage'
+import { removeOldHelpers } from './identify'
 import { go, useRoute } from './router'
 import { StoreProvider, useStore } from './store'
 import { ToteForm } from './ToteForm'
@@ -40,6 +41,8 @@ function App() {
     </>
   )
 }
+
+removeOldHelpers()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

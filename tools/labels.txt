@@ -780,4 +780,776 @@ gas can
 barbecue grill
 anchor
 ceiling fan
+
+# --- less common ---
+# These only win when they fit clearly better than an everyday name.
 chandelier
+rubber mallet
+sledgehammer
+pry bar
+axe
+hatchet
+bolt cutters
+hex bits
+router tool
+jigsaw tool
+circular saw
+angle grinder
+nail gun
+work light
+extension pole
+paint scraper
+paint roller cover
+painter's tape
+drop cloth
+caulk tube
+wall plugs
+screw organizer
+toolbox drawer
+stud finder
+laser level
+magnetic tray
+wire stripper
+crimping tool
+cable ties
+wire nuts
+light socket
+dimmer switch
+fuse
+doorbell
+door lock
+door stopper
+window film
+weather stripping
+drywall patch
+sanding block
+steel wool
+wood stain
+varnish
+epoxy
+lubricant spray
+WD-40 can
+tow rope
+car floor mat
+car seat cover
+car wash kit
+windshield washer fluid
+wiper blades
+car air freshener
+steering wheel cover
+roof rack straps
+trailer hitch
+tire chains
+GPS navigator
+dash cam
+garden fork
+hoe
+leaf blower
+hedge trimmer
+lawn mower
+weed puller
+garden kneeler
+plant food
+potting soil
+hanging basket
+garden netting
+tomato cage
+solar garden lights
+garden hose connector
+spray bottle
+insect trap
+mouse trap
+fly swatter
+citronella candle
+camping cookware
+camping lantern
+camping table
+camping mug
+tent poles
+ground sheet
+trekking poles
+hydration bladder
+dry bag
+carabiner
+paracord
+emergency blanket
+water filter
+portable toilet
+picnic blanket
+picnic basket
+hand warmers
+gaiters
+climbing rope
+climbing harness
+tent pegs
+fuel bottle
+grill grate
+fire pit
+ankle weights
+exercise ball
+pull-up bar
+ab roller
+sports bag
+shin guards
+soccer cleats
+football helmet
+mouth guard
+tennis ball can
+pickleball paddle
+lacrosse stick
+bowling ball
+darts
+dart board
+croquet set
+cornhole bags
+horseshoes
+pool cue
+pool noodles
+wetsuit
+boogie board
+surfboard
+kickboard
+bike basket
+bike pannier
+bike tire tube
+bike tools
+stopwatch
+sports trophy
+vest
+cardigan
+blouse
+polo shirt
+tank top
+sports bra
+bra
+thermal underwear
+raincoat
+ski jacket
+ski pants
+snow boots
+ear muffs
+balaclava
+bandana
+shawl
+handkerchief
+suspenders
+cufflinks
+tie clip
+brooch
+watch box
+shoe box
+shoe insoles
+shoe tree
+garment bag
+vacuum storage bag
+jersey
+uniform
+wedding dress
+tuxedo
+kimono
+apron dress
+baby onesie
+baby socks
+baby hat
+kids clothes
+kids shoes
+contact lens case
+eye drops
+face cream
+face wash
+makeup bag
+toiletry bag
+travel bottles
+mascara
+nail file
+nail polish remover
+hair gel
+hair spray
+hair curlers
+shower cap
+bath bomb
+body wash bottle
+mouthwash
+medicine bottle
+cough syrup
+vitamins
+ointment tube
+elastic bandage
+cold pack
+thermal cup
+face shield
+disposable gloves
+ear plugs
+sleep mask
+massage gun
+essential oils
+oil diffuser
+cleaning cloth
+microfiber cloth
+cleaning wipes
+vacuum bags
+floor cleaner
+window squeegee
+dryer sheets
+fabric softener
+stain remover
+drying rack
+laundry bag
+dish rack
+soap dispenser
+trash can
+recycling bin
+step ladder
+garment steamer
+candle lantern
+oil lamp
+fairy lights
+night light
+desk lamp
+light fixture
+christmas light projector
+smart plug
+smart bulb
+lamp cord
+photo frame collage
+wall sticker
+wall art print
+tapestry
+dream catcher
+decorative bowl
+decorative box
+decorative tray
+ceramic pot
+figurine set
+porcelain figurine
+clock parts
+bookends
+mirror tray
+jewelry tray
+fake candles
+door wreath
+table runner
+chair cushion
+seat cushion
+cushion cover
+duvet cover
+fitted sheet
+electric blanket
+beach blanket
+window blinds
+tension rod
+curtain hooks
+curtain tiebacks
+pressure cooker
+sandwich press
+electric griddle
+ice cream maker
+juicer
+citrus squeezer
+coffee grinder
+pepper grinder
+coffee filters
+coffee pod
+moka pot
+espresso cup
+teacup and saucer
+cocktail shaker
+ice bucket
+shot glasses
+beer mug
+beer glasses
+hip flask
+water jug
+drink dispenser
+punch bowl
+salad bowl
+salad spinner
+gravy boat
+butter dish
+sugar bowl
+egg cups
+ramekins
+loaf pan
+bundt pan
+springform pan
+pizza stone
+pizza cutter
+pastry brush
+cookie press
+cake topper
+cake box
+sprinkles
+food coloring
+candy mold
+chocolate mold
+mortar and pestle
+meat thermometer
+meat tenderizer
+kitchen shears
+vegetable slicer
+potato masher
+ice cream scoop
+melon baller
+nutcracker tool
+egg slicer
+oven thermometer
+roasting pan
+dutch oven
+steamer basket
+double boiler
+fondue set
+chafing dish
+cheese board
+bread box
+bread knife
+steak knives
+knife sharpener
+bamboo steamer
+rice paddle
+chip clips
+silicone lids
+glass food container
+canning jars
+canning lids
+thermos food jar
+baby food jar
+bento box
+reusable shopping bag
+insulated lunch bag
+paper bags
+cupcake carrier
+doilies
+serving spoons
+serving bowl
+pot holders
+jar opener
+kitchen apron
+bottle warmer
+breast pump
+bottle brush
+baby bathtub
+baby gate
+baby swing
+baby walker
+high chair
+changing pad
+burp cloth
+swaddle blanket
+teething ring
+baby gym mat
+potty seat
+booster seat
+cabinet locks
+baby book
+nursing pillow
+magnetic tiles
+wooden blocks
+toy blocks
+stacking rings
+shape sorter
+toy phone
+toy drum
+toy xylophone
+toy tools
+toy food
+toy cash register
+toy doctor kit
+toy soldiers
+toy horse
+toy boat
+toy helicopter
+toy tractor
+toy excavator
+toy fire truck
+race car track
+remote control car
+toy animals
+plastic animals
+toy figures
+superhero toy
+transformer toy
+unicorn toy
+fidget spinner
+fidget toy
+rubik's cube
+jigsaw puzzle box
+card game
+poker chips
+jacks game
+checkers
+jenga blocks
+wooden puzzle
+ring toss
+hula hoop
+walkie talkies
+toy binoculars
+science kit
+model kit
+model train
+model car
+model airplane
+toy sword
+princess crown
+magic wand
+face paint
+finger paint
+coloring book
+children's book
+play tent
+ball pit balls
+rubber duck
+bath toys
+sand toys
+snow toys
+barbie doll
+plush toy
+hand puppet
+jack-in-the-box
+toy piano
+kaleidoscope
+slinky
+nerf gun
+foam darts
+toy bow and arrow
+halloween candy bucket
+halloween lights
+fake spider web
+fake spider
+jack-o-lantern
+vampire cape
+ghost decoration
+halloween wreath
+plastic skull
+christmas garland
+christmas village
+christmas candle
+christmas pillow
+christmas tablecloth
+christmas cards
+christmas bells
+christmas figurine
+ornament hooks
+christmas tree stand
+ornament storage box
+reindeer decoration
+snowman decoration
+elf on the shelf
+angel figurine
+candy cane decoration
+easter decorations
+easter bunny decoration
+easter grass
+thanksgiving decorations
+autumn leaves garland
+valentine decorations
+st patrick's day decorations
+fourth of july decorations
+bunting
+balloon pump
+helium tank
+party favors
+gift tags
+gift wrap
+ribbon spool
+tissue pom poms
+paper lanterns
+sky lantern
+sparklers
+glow sticks
+party horns
+photo backdrop
+cake stand set
+wedding decorations
+graduation cap
+birthday banner
+table centerpiece
+place cards
+guest book
+glue gun sticks
+craft knife
+cutting mat
+craft paper punch
+craft scissors
+cardstock
+scrapbook paper
+rubber stamp ink pad
+embossing tool
+vinyl sheets
+iron-on transfers
+heat press
+cutting machine
+resin mold
+clay
+pottery tools
+polymer clay
+jewelry making kit
+wire spool
+leather tools
+wood burning tool
+macrame cord
+embroidery thread
+cross stitch kit
+quilting fabric
+fabric scissors
+measuring tape for sewing
+bobbins
+safety pins
+sewing patterns
+elastic band
+lace trim
+velcro
+iron-on patches
+loom
+spinning wheel
+stencils
+chalk markers
+paint pens
+paint palette
+easel
+charcoal pencils
+oil pastels
+gel pens
+fountain pen
+ink bottle
+calligraphy set
+wax seal kit
+correction tape
+tape dispenser
+letter opener
+desk organizer
+pen holder
+paper tray
+file box
+file folders
+hanging folders
+laminator
+laminating sheets
+paper shredder
+paper cutter
+guillotine cutter
+planner
+calendar
+address labels
+shipping labels
+padded envelopes
+mailing tube
+sheet protectors
+rolodex
+name tags
+ID card holder
+stamp album
+coin collection
+baseball cards
+autograph
+newspaper
+certificates
+blueprints
+textbooks
+cookbook
+bible
+yearbook
+VGA cable
+DisplayPort cable
+coaxial cable
+RCA cables
+SD card adapter
+card reader
+USB hub
+laptop charger
+laptop stand
+laptop bag
+phone stand
+selfie stick
+ring light
+phone holder
+wireless charger
+AirPods case
+smart watch charger
+fitness tracker
+e-reader
+tablet case
+old computer
+desktop computer
+computer tower
+graphics card
+RAM memory
+motherboard
+computer fan
+CD player
+DVD player
+VCR
+record player
+cassette player
+walkman
+MP3 player
+clock radio
+boombox
+amplifier
+guitar pedal
+guitar strings
+guitar case
+guitar capo
+music stand
+violin case
+drum
+bongo drum
+cymbal
+xylophone
+flute
+clarinet
+kazoo
+banjo
+TV antenna
+streaming stick
+TV remote
+game cartridges
+joystick
+VR headset
+video game case
+security camera
+baby camera
+camera tripod mount
+camera flash
+camera battery
+polaroid camera
+film camera
+film negatives
+photo slides
+slide projector
+light meter
+calculator watch
+alarm system sensor
+doorbell camera
+extension reel
+timer switch
+voltage converter
+travel adapter
+battery organizer
+button cell batteries
+AA batteries
+9V battery
+car battery
+solar panel
+walkie talkie
+flash drive case
+dog harness
+dog clothes
+dog crate
+dog treats
+dog brush
+poop bags
+cat bed
+cat litter box
+cat scratching post
+cat collar
+pet bowl
+pet stairs
+bird cage
+hamster cage
+aquarium filter
+fish food
+horse brush
+saddle
+plastic drawers
+storage basket
+fabric storage bin
+jewelry organizer
+shoe rack
+coat rack
+hanger rack
+zipper pouch
+plastic container with lid
+tin box
+wooden box
+wooden crate
+cigar box
+metal tin
+drawstring bag
+pouch
+gift tin
+glass bottle
+plastic bottle
+spray can
+metal hooks
+S hooks
+suction cups
+adhesive hooks
+magnet hooks
+curtain rings
+picture wire
+wall shelf
+metal bracket
+springs
+metal rod
+copper pipe
+PVC pipe
+plumbing tape
+pipe wrench
+toilet seat
+toilet repair kit
+sink strainer
+faucet aerator
+garden valve
+water hose adapter
+gloves box
+door hinge
+cabinet knobs
+drawer handles
+drawer slides
+curtain brackets
+paint stirrers
+measuring wheel
+plastic tray
+foam sheet
+styrofoam
+cork board
+cork
+wood dowels
+wood stain can
+spare keys
+combination lock
+bike lock cable
+safe box
+cash box
+credit card
+gift card
+passport
+wallet chain
+souvenir
+keepsake box
+snow chains
+rubber mat
+anti-slip mat
+yoga blocks
+massage ball
+hand grip
+neck pillow
+back support
+wrist brace
+ankle brace
+knee pads for gardening
+walking stick
+reading glasses
+hearing aid
+pill cutter
+glucose meter
+inhaler
+nebulizer
+crutch tips
+shower chair
+bed tray
+lap desk
+book light
+book stand
+telescope tripod
+metal detector
+weather station
+rain gauge
+hygrometer
+sundial
+flag pole
+windsock
+garden statue
+stepping stone
+bird bath
+hummingbird feeder

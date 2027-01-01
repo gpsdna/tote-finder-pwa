@@ -1,15 +1,17 @@
 // Change the folder name (v1, v2...) whenever the model files change.
-const MODEL_FOLDER = 'model/v1/'
-export const MODEL_CACHE = 'tote-finder-model-v1'
+const MODEL_FOLDER = 'model/v2/'
+export const MODEL_CACHE = 'tote-finder-model-v2'
+/** The picture size the model expects. */
+export const VIEW = 256
 /** Rough download size, for the progress display. */
-export const DOWNLOAD_BYTES = 60_500_000
+export const DOWNLOAD_BYTES = 83_900_000
 
 export interface Guess {
   name: string
   /** 0 to 1. Above SURE, the first guess is nearly always right. */
   chance: number
 }
-export const SURE = 0.6
+export const SURE = 0.7
 
 export interface ToWorker {
   id: number
@@ -32,6 +34,17 @@ export async function helperSaved(): Promise<boolean> {
   }
 }
 
+/** Clears out the files of earlier versions of the helper. */
+export async function removeOldHelpers() {
+  try {
+    for (const name of await caches.keys()) {
+      if (name.startsWith('tote-finder-model-') && name !== MODEL_CACHE) await caches.delete(name)
+    }
+  } catch {
+    // Nothing to clear.
+  }
+}
+
 let worker: Worker | null = null
 let nextId = 1
 let idle = 0
@@ -42,41 +55,61 @@ export function stopHelper() {
   worker = null
 }
 
-const VIEW = 224
+/** Where the person tapped, from 0 to 1 across and down the photo. */
+export interface Spot {
+  x: number
+  y: number
+}
 
-/** Two looks at the photo: its middle, and all of it. Long, thin things need the second. */
-async function toViews(picture: ArrayBuffer): Promise<Uint8ClampedArray[]> {
+/**
+ * Two looks at the photo, which together are more reliable than one. Normally that's all
+ * of it and its middle; after a tap, a close and a wider look around that spot.
+ */
+async function toViews(picture: ArrayBuffer, spot?: Spot): Promise<Uint8ClampedArray[]> {
   const url = URL.createObjectURL(new Blob([picture], { type: 'image/jpeg' }))
   try {
     const img = new Image()
     img.src = url
     await img.decode()
     const { naturalWidth: w, naturalHeight: h } = img
+    const [long, short] = [Math.max(w, h), Math.min(w, h)]
     const canvas = document.createElement('canvas')
+    const big = document.createElement('canvas')
     canvas.width = canvas.height = VIEW
+    big.width = big.height = VIEW * 2
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-    ctx.imageSmoothingQuality = 'high'
-    const draw = (side: number) => {
-      const k = VIEW / side
-      ctx.drawImage(img, (VIEW - w * k) / 2, (VIEW - h * k) / 2, w * k, h * k)
-      return ctx.getImageData(0, 0, VIEW, VIEW).data
-    }
-    // Fill the space around the whole photo with its usual edge color.
+    const bigCtx = big.getContext('2d')!
+    ctx.imageSmoothingQuality = bigCtx.imageSmoothingQuality = 'high'
+
+    // The usual color along the photo's edges, for filling any space around it.
     ctx.drawImage(img, 0, 0, 32, 32)
     const small = ctx.getImageData(0, 0, 32, 32).data
     const edge = [...Array(1024).keys()].filter((i) => i < 32 || i >= 992 || i % 32 === 0 || i % 32 === 31)
     const middle = (c: number) => edge.map((i) => small[i * 4 + c]).sort((a, b) => a - b)[edge.length >> 1]
-    ctx.fillStyle = `rgb(${middle(0)} ${middle(1)} ${middle(2)})`
-    ctx.fillRect(0, 0, VIEW, VIEW)
-    const whole = draw(Math.max(w, h))
-    return [whole, draw(Math.min(w, h))]
+    const fill = `rgb(${middle(0)} ${middle(1)} ${middle(2)})`
+
+    /** A square of the photo. Shrinking in two steps keeps fine detail clean. */
+    const square = (left: number, top: number, side: number) => {
+      const k = big.width / side
+      bigCtx.fillStyle = fill
+      bigCtx.fillRect(0, 0, big.width, big.height)
+      bigCtx.drawImage(img, -left * k, -top * k, w * k, h * k)
+      ctx.drawImage(big, 0, 0, VIEW, VIEW)
+      return ctx.getImageData(0, 0, VIEW, VIEW).data
+    }
+    if (!spot) return [square((w - long) / 2, (h - long) / 2, long), square((w - short) / 2, (h - short) / 2, short)]
+    return [0.35, 0.55].map((share) => {
+      const side = Math.min(short, share * long)
+      const inside = (at: number, size: number) => Math.min(Math.max(at * size - side / 2, 0), size - side)
+      return square(inside(spot.x, w), inside(spot.y, h), side)
+    })
   } finally {
     URL.revokeObjectURL(url)
   }
 }
 
-export async function identify(picture: ArrayBuffer, onProgress: (share: number) => void): Promise<Guess[]> {
-  const views = await toViews(picture)
+export async function identify(picture: ArrayBuffer, onProgress: (share: number) => void, spot?: Spot): Promise<Guess[]> {
+  const views = await toViews(picture, spot)
   clearTimeout(idle)
   const w = (worker ??= new Worker(new URL('./identify.worker.ts', import.meta.url), { type: 'module' }))
   const id = nextId++

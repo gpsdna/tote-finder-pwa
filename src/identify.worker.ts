@@ -1,10 +1,10 @@
 /*
  * Recognises what's in a photo, entirely on the phone. Runs in the background so the
- * screen stays responsive. The model is TinyCLIP (open source, MIT licence).
+ * screen stays responsive. The model is Google's SigLIP 2 (open source, Apache 2.0 licence).
  */
 import * as ort from 'onnxruntime-web/wasm'
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
-import { MODEL_CACHE, type FromWorker, type ToWorker } from './identify'
+import { MODEL_CACHE, VIEW, type FromWorker, type ToWorker } from './identify'
 
 const send = (m: FromWorker) => postMessage(m)
 
@@ -32,6 +32,15 @@ async function getFile(url: string, onBytes: (n: number) => void): Promise<Array
   return blob.arrayBuffer()
 }
 
+interface Labels {
+  /** Everyday names first, then the special ones. */
+  names: string[]
+  common: number
+  scale: number
+}
+/** How much better a special name must fit than an everyday one. */
+const HANDICAP = 0.015
+
 async function start(base: string) {
   const at = (name: string) => new URL(name, base).href
   let got = 0
@@ -45,18 +54,16 @@ async function start(base: string) {
   ort.env.wasm.numThreads = 1
   ort.env.wasm.wasmBinary = wasm
   const session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] })
-  return { session, table: new Int8Array(table), names: JSON.parse(new TextDecoder().decode(names)) as string[] }
+  return { session, table: new Int8Array(table), labels: JSON.parse(new TextDecoder().decode(names)) as Labels }
 }
 
-const SIZE = 224
-const MEAN = [0.48145466, 0.4578275, 0.40821073]
-const STD = [0.26862954, 0.26130258, 0.27577711]
+const SIZE = VIEW
 let ready: ReturnType<typeof start> | null = null
 
 async function describe(session: ort.InferenceSession, pixels: Uint8ClampedArray) {
   const input = new Float32Array(3 * SIZE * SIZE)
   for (let i = 0; i < SIZE * SIZE; i++) {
-    for (let c = 0; c < 3; c++) input[c * SIZE * SIZE + i] = (pixels[i * 4 + c] / 255 - MEAN[c]) / STD[c]
+    for (let c = 0; c < 3; c++) input[c * SIZE * SIZE + i] = pixels[i * 4 + c] / 127.5 - 1
   }
   const out = await session.run({ image: new ort.Tensor('float32', input, [1, 3, SIZE, SIZE]) })
   return out.embedding.data as Float32Array
@@ -64,13 +71,13 @@ async function describe(session: ort.InferenceSession, pixels: Uint8ClampedArray
 
 async function identify(views: Uint8ClampedArray[], base: string) {
   ready ??= start(base)
-  const { session, table, names } = await ready
+  const { session, table, labels } = await ready
   const photo = new Float32Array(await describe(session, views[0]))
   for (const view of views.slice(1)) (await describe(session, view)).forEach((v, k) => (photo[k] += v))
   const length = Math.hypot(...photo)
   photo.forEach((v, k) => (photo[k] = v / length))
   const width = photo.length
-  const scores = names.map((name, n) => {
+  const scores = labels.names.map((name, n) => {
     let dot = 0
     let size = 0
     for (let k = 0; k < width; k++) {
@@ -78,11 +85,11 @@ async function identify(views: Uint8ClampedArray[], base: string) {
       dot += v * photo[k]
       size += v * v
     }
-    return { name, score: (100 * dot) / Math.sqrt(size) }
+    return { name, score: labels.scale * (dot / Math.sqrt(size) - (n < labels.common ? 0 : HANDICAP)) }
   })
   scores.sort((a, b) => b.score - a.score)
   const total = scores.reduce((sum, s) => sum + Math.exp(s.score - scores[0].score), 0)
-  return scores.slice(0, 5).map((s) => ({ name: s.name, chance: Math.exp(s.score - scores[0].score) / total }))
+  return scores.slice(0, 8).map((s) => ({ name: s.name, chance: Math.exp(s.score - scores[0].score) / total }))
 }
 
 addEventListener('message', async (e: MessageEvent<ToWorker>) => {

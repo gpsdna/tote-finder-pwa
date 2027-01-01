@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { DOWNLOAD_BYTES, helperSaved, identify, SURE, type Guess } from './identify'
+import { DOWNLOAD_BYTES, helperSaved, identify, SURE, type Guess, type Spot } from './identify'
 import { shrink } from './photos'
 import { useStore } from './store'
 import type { NewPhoto } from './types'
@@ -40,6 +40,8 @@ function NamePhotos({ toteId, files, onClose }: { toteId: string; files: File[];
   const [progress, setProgress] = useState(0)
   const [guesses, setGuesses] = useState<Guess[]>([])
   const [name, setName] = useState('')
+  const typed = useRef(false)
+  const [spot, setSpot] = useState<Spot | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -48,15 +50,15 @@ function NamePhotos({ toteId, files, onClose }: { toteId: string; files: File[];
     return () => d.close()
   }, [])
 
-  const look = async (p: NewPhoto) => {
-    const mine = run.current
+  const look = async (p: NewPhoto, at?: Spot) => {
+    const mine = ++run.current
     setStage('looking')
     setProgress(0)
     try {
-      const found = await identify(p.thumb, (n) => mine === run.current && setProgress(n))
+      const found = await identify(p.full, (n) => mine === run.current && setProgress(n), at)
       if (mine !== run.current) return
       setGuesses(found)
-      setName((typed) => typed || (found[0].chance >= SURE ? capital(found[0].name) : ''))
+      if (!typed.current) setName(found[0].chance >= SURE ? capital(found[0].name) : '')
       setStage('guessed')
     } catch {
       if (mine === run.current) setStage('failed')
@@ -71,6 +73,8 @@ function NamePhotos({ toteId, files, onClose }: { toteId: string; files: File[];
     setPhoto(null)
     setGuesses([])
     setName('')
+    setSpot(null)
+    typed.current = false
     ;(async () => {
       try {
         const p = await shrink(files[at], '')
@@ -78,9 +82,11 @@ function NamePhotos({ toteId, files, onClose }: { toteId: string; files: File[];
         url = URL.createObjectURL(new Blob([p.full], { type: 'image/jpeg' }))
         setPhoto(p)
         setSrc(url)
+        const saved = await helperSaved()
+        if (mine !== run.current) return
         if (!useHelper.current) setStage('manual')
-        else if (await helperSaved()) look(p)
-        else if (mine === run.current) setStage('ask')
+        else if (saved) look(p)
+        else setStage('ask')
       } catch {
         if (mine === run.current) setStage('unreadable')
       }
@@ -97,8 +103,12 @@ function NamePhotos({ toteId, files, onClose }: { toteId: string; files: File[];
   }
   const next = (count: number) => {
     setAdded(count)
-    if (at + 1 < files.length) setAt(at + 1)
-    else finish(count)
+    if (at + 1 >= files.length) return finish(count)
+    // Clear the old photo in the same step, so its suggestions never show beside the new one.
+    setStage('opening')
+    setPhoto(null)
+    setGuesses([])
+    setAt(at + 1)
   }
   const sure = guesses.length > 0 && guesses[0].chance >= SURE
   const canShare = photo && navigator.canShare?.({ files: [new File([], 'item.jpg', { type: 'image/jpeg' })] })
@@ -111,7 +121,21 @@ function NamePhotos({ toteId, files, onClose }: { toteId: string; files: File[];
         <div className="bar-end" />
       </div>
       <div className="namer-body">
-        <div className="namer-photo">{photo && <img src={src} alt="The item you photographed" />}</div>
+        <div className="namer-photo">
+          {photo && (
+            <span className="tap-area">
+              <img src={src} alt="The item you photographed" onClick={(e) => {
+                if (stage !== 'guessed' && stage !== 'looking') return
+                const box = e.currentTarget.getBoundingClientRect()
+                const at = { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height }
+                setSpot(at)
+                look(photo, at)
+              }} />
+              {spot && <i className="spot" style={{ left: `${spot.x * 100}%`, top: `${spot.y * 100}%` }} />}
+            </span>
+          )}
+        </div>
+        {stage === 'guessed' && <p className="hint tap-hint">{spot ? 'Still not right? Tap a different spot.' : 'Not right? Tap the item in the photo.'}</p>}
 
         {stage === 'ask' && photo && (
           <section className="tint-pink panel">
@@ -139,7 +163,7 @@ function NamePhotos({ toteId, files, onClose }: { toteId: string; files: File[];
           }}>
             <h2 role="status">
               {stage === 'looking' && (progress > 0 && progress < 1 ? `Getting the helper ready: ${Math.round(progress * 100)}%` : 'Looking at your photo…')}
-              {stage === 'guessed' && (sure ? `Looks like: ${guesses[0].name}` : 'Not sure. Is it one of these?')}
+              {stage === 'guessed' && (sure ? `Looks like: ${guesses[0].name}` : 'Is it one of these?')}
               {stage === 'manual' && 'What is it?'}
               {stage === 'failed' && 'The helper couldn’t start. You can type the name.'}
             </h2>
@@ -147,12 +171,12 @@ function NamePhotos({ toteId, files, onClose }: { toteId: string; files: File[];
               <div className="chips wrap" role="group" aria-label="Suggested names">
                 {guesses.map((g) => {
                   const n = capital(g.name)
-                  return <button type="button" key={g.name} className="chip" aria-pressed={name === n} onClick={() => setName(n)}>{n}</button>
+                  return <button type="button" key={g.name} className="chip" aria-pressed={name === n} onClick={() => { typed.current = true; setName(n) }}>{n}</button>
                 })}
               </div>
             )}
             <label htmlFor="photo-name">Name</label>
-            <input id="photo-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" maxLength={200} placeholder="Pick one above or type your own" />
+            <input id="photo-name" value={name} onChange={(e) => { typed.current = e.target.value !== ''; setName(e.target.value) }} autoComplete="off" maxLength={200} placeholder="Pick one above or type your own" />
             <button className="btn primary" disabled={!name.trim() || busy}>Add to tote</button>
             <div className="namer-more">
               {files.length > 1 && <button type="button" onClick={() => next(added)}>Skip</button>}

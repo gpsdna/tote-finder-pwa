@@ -1,135 +1,119 @@
 """
-Builds the on-device photo helper from the open-source TinyCLIP model (MIT licence).
+Builds the on-device photo helper from Google's open-source SigLIP 2 model (Apache 2.0 licence).
 
-  python build_model.py <weights.pt> <bpe_simple_vocab_16e6.txt.gz> <output folder>
+  python build_model.py <siglip2_*.npz> <gemma_tokenizer.model> <output folder> [q4|int8]
 
-Only needed when labels.txt changes. Needs: torch onnx onnxruntime onnxscript numpy regex ftfy
+Only needed when labels.txt changes. Weights and tokenizer come from
+https://storage.googleapis.com/big_vision/ (siglip2/siglip2_b16_224.npz and gemma_tokenizer.model).
+Needs: torch onnx onnxruntime sentencepiece numpy
 """
-import gzip, html, json, pathlib, sys
-import numpy as np, regex as re, torch
+import json, pathlib, sys
+import numpy as np, torch
 import torch.nn as nn, torch.nn.functional as F
 
-W, HEADS = 512, 8
+W, HEADS, LAYERS, TOKENS = 768, 12, 12, 64
+t = lambda a: torch.from_numpy(np.asarray(a, np.float32))
+
+
+def linear(kernel, bias):
+    l = nn.Linear(*kernel.shape)
+    l.weight.data, l.bias.data = t(kernel.T).contiguous(), t(bias)
+    return l
+
+
+def norm(p, name, i=...):
+    l = nn.LayerNorm(W, eps=1e-6)
+    l.weight.data, l.bias.data = t(p[name + '/scale'][i]), t(p[name + '/bias'][i])
+    return l
+
+
+class Mlp(nn.Module):
+    def __init__(self, p, name, i=...):
+        super().__init__()
+        self.a, self.b = (linear(p[f'{name}/Dense_{n}/kernel'][i], p[f'{name}/Dense_{n}/bias'][i]) for n in (0, 1))
+
+    def forward(self, x):
+        return self.b(F.gelu(self.a(x), approximate='tanh'))
+
+
+class Attention(nn.Module):
+    def __init__(self, p, name, i=...):
+        super().__init__()
+        self.q, self.k, self.v = (linear(p[f'{name}/{n}/kernel'][i].reshape(W, W), p[f'{name}/{n}/bias'][i].reshape(W)) for n in ('query', 'key', 'value'))
+        self.out = linear(p[f'{name}/out/kernel'][i].reshape(W, W), p[f'{name}/out/bias'][i])
+
+    def forward(self, x, y):
+        split = lambda z: z.view(z.shape[0], z.shape[1], HEADS, W // HEADS).transpose(1, 2)
+        q, k, v = split(self.q(x)), split(self.k(y)), split(self.v(y))
+        a = (q @ k.transpose(-1, -2) * (W // HEADS) ** -0.5).softmax(-1)
+        return self.out((a @ v).transpose(1, 2).reshape(y.shape[0], x.shape[1], W))
 
 
 class Block(nn.Module):
-    def __init__(self):
+    def __init__(self, p, name, i):
         super().__init__()
-        self.ln_1, self.ln_2 = nn.LayerNorm(W), nn.LayerNorm(W)
-        self.q, self.k, self.v, self.out = (nn.Linear(W, W) for _ in range(4))
-        self.fc, self.proj = nn.Linear(W, 4 * W), nn.Linear(4 * W, W)
+        self.n1, self.n2 = norm(p, name + '/LayerNorm_0', i), norm(p, name + '/LayerNorm_1', i)
+        self.att, self.mlp = Attention(p, name + '/MultiHeadDotProductAttention_0', i), Mlp(p, name + '/MlpBlock_0', i)
 
-    def forward(self, x, mask=None):
-        b, n, _ = x.shape
-        y = self.ln_1(x)
-        q, k, v = (f(y).view(b, n, HEADS, W // HEADS).transpose(1, 2) for f in (self.q, self.k, self.v))
-        a = q @ k.transpose(-1, -2) * (W // HEADS) ** -0.5
-        if mask is not None:
-            a = a + mask
-        x = x + self.out((a.softmax(-1) @ v).transpose(1, 2).reshape(b, n, W))
-        return x + self.proj(F.gelu(self.fc(self.ln_2(x))))
-
-
-def load_blocks(sd, prefix, count):
-    blocks = nn.ModuleList(Block() for _ in range(count))
-    for i, b in enumerate(blocks):
-        p = f'{prefix}.{i}.'
-        new = {}
-        for kind in ('weight', 'bias'):
-            for name, part in zip('qkv', sd[f'{p}attn.in_proj_{kind}'].chunk(3)):
-                new[f'{name}.{kind}'] = part
-            for mine, theirs in (('out', 'attn.out_proj'), ('fc', 'mlp.c_fc'), ('proj', 'mlp.c_proj'), ('ln_1', 'ln_1'), ('ln_2', 'ln_2')):
-                new[f'{mine}.{kind}'] = sd[f'{p}{theirs}.{kind}']
-        b.load_state_dict(new)
-    return blocks
+    def forward(self, x):
+        y = self.n1(x)
+        x = x + self.att(y, y)
+        return x + self.mlp(self.n2(x))
 
 
 class Vision(nn.Module):
-    def __init__(self, sd):
+    def __init__(self, p):
         super().__init__()
-        self.conv = nn.Conv2d(3, W, 32, 32, bias=False)
-        self.conv.weight.data = sd['visual.conv1.weight']
-        self.cls = nn.Parameter(sd['visual.class_embedding'].view(1, 1, W))
-        self.pos = nn.Parameter(sd['visual.positional_embedding'])
-        self.pre, self.post = nn.LayerNorm(W), nn.LayerNorm(W)
-        for ln, n in ((self.pre, 'ln_pre'), (self.post, 'ln_post')):
-            ln.load_state_dict({k: sd[f'visual.{n}.{k}'] for k in ('weight', 'bias')})
-        self.blocks = load_blocks(sd, 'visual.transformer.resblocks', 12)
-        self.proj = nn.Parameter(sd['visual.proj'])
+        k = p['params/img/embedding/kernel']
+        self.patch = nn.Conv2d(3, W, k.shape[0], k.shape[0])
+        self.patch.weight.data, self.patch.bias.data = t(k.transpose(3, 2, 0, 1).copy()), t(p['params/img/embedding/bias'])
+        self.pos = nn.Parameter(t(p['params/img/pos_embedding']))
+        self.size = int(self.pos.shape[1] ** 0.5) * k.shape[0]
+        self.blocks = nn.ModuleList(Block(p, 'params/img/Transformer/encoderblock', i) for i in range(LAYERS))
+        self.norm = norm(p, 'params/img/Transformer/encoder_norm')
+        h = 'params/img/MAPHead_0/'
+        self.probe = nn.Parameter(t(p[h + 'probe']))
+        self.pool, self.pool_norm, self.pool_mlp = Attention(p, h + 'MultiHeadDotProductAttention_0'), norm(p, h + 'LayerNorm_0'), Mlp(p, h + 'MlpBlock_0')
 
     def forward(self, image):
-        x = self.conv(image).flatten(2).transpose(1, 2)
-        x = self.pre(torch.cat([self.cls, x], 1) + self.pos)
+        x = self.patch(image).flatten(2).transpose(1, 2) + self.pos
         for b in self.blocks:
             x = b(x)
-        x = self.post(x[:, 0]) @ self.proj
+        x = self.pool(self.probe, self.norm(x))
+        x = (x + self.pool_mlp(self.pool_norm(x)))[:, 0]
         return x / x.norm(dim=-1, keepdim=True)
 
 
 class Text:
-    def __init__(self, sd, bpe):
-        self.sd, self.blocks = sd, load_blocks(sd, 'transformer.resblocks', 6)
-        self.mask = torch.full((77, 77), float('-inf')).triu(1)
-        b2u = self.bytes_to_unicode()
-        merges = [tuple(m.split()) for m in gzip.open(bpe).read().decode().split('\n')[1:49152 - 256 - 2 + 1]]
-        vocab = list(b2u.values())
-        vocab += [v + '</w>' for v in vocab] + [''.join(m) for m in merges] + ['<s>', '<e>']
-        self.b2u, self.ids, self.ranks = b2u, {v: i for i, v in enumerate(vocab)}, {m: i for i, m in enumerate(merges)}
-
-    @staticmethod
-    def bytes_to_unicode():
-        bs = [*range(33, 127), *range(161, 173), *range(174, 256)]
-        cs, n = bs[:], 0
-        for b in range(256):
-            if b not in bs:
-                bs.append(b); cs.append(256 + n); n += 1
-        return dict(zip(bs, map(chr, cs)))
-
-    def encode(self, text):
-        out = [self.ids['<s>']]
-        for tok in re.findall(r"'s|'t|'re|'ve|'m|'ll|'d|[\p{L}]+|[\p{N}]|[^\s\p{L}\p{N}]+", html.unescape(text).lower()):
-            word = [self.b2u[b] for b in tok.encode()]
-            word[-1] += '</w>'
-            while len(word) > 1:
-                best = min(zip(word, word[1:]), key=lambda p: self.ranks.get(p, 1e9))
-                if best not in self.ranks:
-                    break
-                i, new = 0, []
-                while i < len(word):
-                    if i + 1 < len(word) and (word[i], word[i + 1]) == best:
-                        new.append(word[i] + word[i + 1]); i += 2
-                    else:
-                        new.append(word[i]); i += 1
-                word = new
-            out += [self.ids[w] for w in word]
-        return out + [self.ids['<e>']]
+    def __init__(self, p, tokenizer):
+        import sentencepiece
+        self.sp = sentencepiece.SentencePieceProcessor(model_file=tokenizer)
+        self.words, self.pos = t(p['params/txt/Embed_0/embedding']), t(p['params/txt/pos_embedding'])
+        self.blocks = [Block(p, 'params/txt/Encoder_0/encoderblock', i) for i in range(LAYERS)]
+        self.norm = norm(p, 'params/txt/Encoder_0/encoder_norm')
+        self.head = linear(p['params/txt/head/kernel'], p['params/txt/head/bias'])
 
     @torch.no_grad()
     def embed(self, texts):
-        ids = torch.zeros(len(texts), 77, dtype=torch.long)
-        for i, t in enumerate(texts):
-            e = self.encode(t); ids[i, :len(e)] = torch.tensor(e)
-        x = self.sd['token_embedding.weight'][ids] + self.sd['positional_embedding']
+        ids = torch.zeros(len(texts), TOKENS, dtype=torch.long)
+        for i, s in enumerate(texts):
+            e = self.sp.encode(s.lower())[:TOKENS - 1] + [1]
+            ids[i, :len(e)] = torch.tensor(e)
+        x = self.words[ids] + self.pos
         for b in self.blocks:
-            x = b(x, self.mask)
-        x = F.layer_norm(x, (W,), self.sd['ln_final.weight'], self.sd['ln_final.bias'])
-        x = x[torch.arange(len(texts)), ids.argmax(-1)] @ self.sd['text_projection']
-        return F.normalize(x, dim=-1)
+            x = b(x)
+        return F.normalize(self.head(self.norm(x)[:, -1]), dim=-1)
 
 
-PROMPTS = ['a photo of a {}.', 'a product photo of a {} on a white background.', 'a close-up photo of a {} on a table.', '{}']
-
-
-def load(weights):
-    sd = torch.load(weights, map_location='cpu', weights_only=True)['state_dict']
-    return {k.removeprefix('module.'): v.float() for k, v in sd.items()}
+PROMPTS = ['a photo of a {}.', 'a close-up photo of a {} on a table.']
 
 
 def read_labels():
     lines = (pathlib.Path(__file__).parent / 'labels.txt').read_text().splitlines()
-    labels = [l.strip() for l in lines if l.strip() and not l.startswith('#')]
-    assert len(set(labels)) == len(labels), 'repeated label'
-    return labels
+    cut = lines.index('# --- less common ---')
+    common, rest = ([l.strip() for l in part if l.strip() and not l.startswith('#')] for part in (lines[:cut], lines[cut:]))
+    assert len({*common, *rest}) == len(common) + len(rest), 'repeated label'
+    return common + rest, len(common)
 
 
 def embed_labels(text, labels):
@@ -137,22 +121,33 @@ def embed_labels(text, labels):
     return F.normalize(total, dim=-1).numpy()
 
 
-if __name__ == '__main__':
+def save_labels(p, tokenizer, out):
+    labels, common = read_labels()
+    emb = embed_labels(Text(p, tokenizer), labels)
+    np.clip(np.round(emb / np.abs(emb).max(axis=1, keepdims=True) * 127), -127, 127).astype(np.int8).tofile(out / 'labels.bin')
+    (out / 'labels.json').write_text(json.dumps({'names': labels, 'common': common, 'scale': float(np.exp(p['params/t'][0]))}, ensure_ascii=False))
+    return len(labels)
+
+
+def save_vision(p, out, kind):
     import onnx
     from onnxruntime.quantization import QuantType, quantize_dynamic
-    from onnxruntime.quantization.preprocess import quant_pre_process
-    weights, bpe, out = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3])
+    from onnxruntime.quantization.matmul_nbits_quantizer import MatMulNBitsQuantizer
+    v, big = Vision(p).eval(), out / '_big.onnx'
+    torch.onnx.export(v, torch.zeros(1, 3, v.size, v.size), str(big), input_names=['image'], output_names=['embedding'], opset_version=17, dynamo=False)
+    if kind == 'q4':
+        q = MatMulNBitsQuantizer(onnx.load(str(big)), bits=4, block_size=32, is_symmetric=True, accuracy_level=4)
+        q.process()
+        onnx.save(q.model.model, str(out / 'vision.onnx'))
+    else:
+        quantize_dynamic(str(big), str(out / 'vision.onnx'), weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=['MatMul', 'Gemm'])
+    big.unlink()
+    return v.size
+
+
+if __name__ == '__main__':
+    file, tokenizer, out = np.load(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3])
+    weights = {k: file[k] for k in file.files}
     out.mkdir(parents=True, exist_ok=True)
-    sd = load(weights)
-    labels = read_labels()
-    emb = embed_labels(Text(sd, bpe), labels)
-    np.clip(np.round(emb * 254), -127, 127).astype(np.int8).tofile(out / 'labels.bin')
-    (out / 'labels.json').write_text(json.dumps(labels, ensure_ascii=False))
-    big = out / '_big.onnx'
-    torch.onnx.export(Vision(sd).eval(), torch.zeros(1, 3, 224, 224), str(big), input_names=['image'], output_names=['embedding'],
-                      opset_version=17, dynamo=False)
-    quant_pre_process(str(big), str(out / '_pre.onnx'))
-    quantize_dynamic(str(out / '_pre.onnx'), str(out / 'vision.onnx'), weight_type=QuantType.QInt8, per_channel=True, op_types_to_quantize=['MatMul', 'Gemm'])
-    for f in ('_big.onnx', '_pre.onnx'):
-        (out / f).unlink()
-    print(len(labels), 'labels;', {f.name: f'{f.stat().st_size / 1e6:.1f} MB' for f in out.iterdir()})
+    size = save_vision(weights, out, sys.argv[4] if len(sys.argv) > 4 else 'q4')
+    print(save_labels(weights, tokenizer, out), 'labels; picture size', size, {f.name: f'{f.stat().st_size / 1e6:.1f} MB' for f in out.iterdir()})

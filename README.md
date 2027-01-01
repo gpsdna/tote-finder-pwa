@@ -8,7 +8,7 @@ Everything you enter stays on your phone. This project holds only the app's code
 
 ## The photo helper
 
-“Add from photo” suggests names for things using [TinyCLIP](https://github.com/wkcn/TinyCLIP), a free, open-source model (MIT licence). It runs on the phone, so photos are never sent anywhere. The names it knows are in `tools/labels.txt`; to change them, edit that file and run `tools/build_model.py`.
+“Add from photo” suggests names for things using Google’s [SigLIP 2](https://github.com/google-research/big_vision), a free, open-source model (Apache 2.0 licence). It runs on the phone, so photos are never sent anywhere. The names it knows are in `tools/labels.txt`; to change them, edit that file and run `tools/build_model.py`.
 
 ## For developers
 
